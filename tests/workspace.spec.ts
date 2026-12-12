@@ -25,7 +25,9 @@ test("production workspace on laptop and touch phone", async ({ browser }) => {
   await page.getByRole("link", { name: "Add application" }).first().click();
   await page.getByLabel("Company", { exact: true }).fill("Example Labs");
   await page.getByLabel("Role", { exact: true }).fill("Platform Intern");
-  await page.getByRole("combobox", { name: "Stage", exact: true }).selectOption("applied");
+  await page
+    .getByRole("combobox", { name: "Stage", exact: true })
+    .selectOption("applied");
   await page.getByLabel("Task", { exact: true }).fill("Prepare questions");
   await page.getByRole("button", { name: "Save application" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
@@ -37,11 +39,11 @@ test("production workspace on laptop and touch phone", async ({ browser }) => {
   await expect(
     page.getByRole("heading", { name: "Platform Intern" }),
   ).toBeVisible();
-  await page.getByRole("combobox", { name: "Stage", exact: true }).selectOption("interview");
+  await page.getByRole("link", { name: "Interview", exact: true }).click();
   await page.getByRole("button", { name: "Save application" }).click();
-  await expect(page.getByRole("combobox", { name: "Stage", exact: true })).toHaveValue(
-    "interview",
-  );
+  await expect(
+    page.getByRole("link", { name: "Interview", exact: true }),
+  ).toHaveAttribute("aria-current", "step");
   await page.reload();
   await page.getByRole("button", { name: "Mark done" }).click();
   await expect(page.getByText("No action scheduled.")).toBeVisible();

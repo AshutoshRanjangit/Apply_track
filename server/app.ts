@@ -19,6 +19,17 @@ import {
   type Application,
 } from "../shared/model.ts";
 
+import { csvCell, registerViews } from "./views.ts";
+import { extras } from "../shared/details.ts";
+import {
+  detailProjection,
+  setExtraFields,
+  assessmentExtras,
+} from "./details.ts";
+const patchSchema = editable.extend(extras.shape).partial();
+const historyProjection =
+  "," +
+  `coalesce((select jsonb_agg(jsonb_build_object('previous',h.previous,'current',h.current,'at',h.at) order by h.id desc) from application_history h where h.application_id=applications.id),'[]'::jsonb) as history`;
 const columns = {
   company: "company",
   role: "role",
@@ -136,9 +147,9 @@ export function createApp(
     }
   });
   app.all("/api/auth/*splat", toNodeHandler(auth));
-  app.use("/api", express.json({ limit: "32kb" }));
+  app.use("/api", express.json({ limit: "768kb" }));
   app.use(
-    ["/api/applications", "/api/dashboard", "/api/demo"],
+    ["/api/applications", "/api/dashboard", "/api/demo", "/api/views"],
     async (req, res, next) => {
       const session = await auth.api.getSession({
         headers: fromNodeHeaders(req.headers),
@@ -167,11 +178,39 @@ export function createApp(
     }
     next();
   });
+  registerViews(app, db);
+  const listWhere =
+    " from applications where user_id=$1 and (strpos(lower(company),lower($2))>0 or strpos(lower(role),lower($2))>0) and ($3::text is null or status=$3)";
+  app.get("/api/applications/export.csv", async (req, res) => {
+    const { q, status, sort } = querySchema.parse(req.query);
+    const records = await rows<Application>(
+      db,
+      "select " + projection + listWhere + " order by " + order[sort] + ",id",
+      [res.locals.user, q, status ?? null],
+    );
+    const lines = [
+      keys.map(csvCell).join(","),
+      ...records.map((r) =>
+        keys
+          .map((k) =>
+            csvCell(
+              k === "nextActionAt" && r.nextActionAt
+                ? new Date(r.nextActionAt!).toISOString()
+                : r[k],
+            ),
+          )
+          .join(","),
+      ),
+    ];
+    res
+      .attachment("applytrack-applications.csv")
+      .type("text/csv")
+      .send("\uFEFF" + lines.join("\r\n") + "\r\n");
+  });
   app.get("/api/applications", async (req, res) => {
     const { q, status, sort, page, pageSize } = querySchema.parse(req.query);
     const args = [res.locals.user, q, status || null];
-    const where =
-      " from applications where user_id=$1 and (strpos(lower(company),lower($2))>0 or strpos(lower(role),lower($2))>0) and ($3::text is null or status=$3)";
+    const where = listWhere;
     const result = await db
       .transaction()
       .setIsolationLevel("repeatable read")
@@ -210,23 +249,32 @@ export function createApp(
   });
   const owned = " from applications where user_id=$1 and id=$2";
   app.get("/api/applications/:id", async (req, res) => {
-    const [r] = await rows(db, "select " + projection + owned, [
-      res.locals.user,
-      req.params.id,
-    ]);
+    const [r] = await rows(
+      db,
+      "select " + projection + detailProjection + historyProjection + owned,
+      [res.locals.user, req.params.id],
+    );
     if (r) res.json(r);
     else fail(res, 404, "NOT_FOUND", "Application unavailable.");
   });
   app.patch("/api/applications/:id", async (req, res) => {
-    const patch = editable.partial().parse(req.body);
+    const input = patchSchema.parse(req.body);
+    const patch = editable.partial().strip().parse(input);
+    const extra = extras.partial().strip().parse(input);
     const ids = [res.locals.user, req.params.id];
     const r = await db.transaction().execute(async (tx) => {
-      const [old] = await rows<Application>(
+      const [old] = await rows<Application & { revision: string }>(
         tx,
-        "select " + projection + owned + " for update",
+        "select " +
+          projection +
+          ",updated_at::text as revision" +
+          owned +
+          " for update",
         ids,
       );
       if (!old) return;
+      if (req.get("If-Match") && req.get("If-Match") !== old.revision)
+        return "conflict";
       const base: Record<string, unknown> = Object.fromEntries(
         keys.map((k) => [k, old[k]]),
       );
@@ -242,18 +290,34 @@ export function createApp(
         merged.nextActionAt = null;
       }
       const data = validateRecord(merged, res.locals.day);
+      await setExtraFields(tx, res.locals.user, old.id, extra);
+      if (old.status !== data.status)
+        await rows(
+          tx,
+          "insert into application_history(application_id,previous,current) values($1,$2,$3)",
+          [old.id, old.status, data.status],
+        );
       return (
         await rows(
           tx,
           "update applications set " +
             keys.map((k, i) => columns[k] + "=$" + (i + 3)).join(",") +
-            ", updated_at=now() where user_id=$1 and id=$2 returning " +
-            projection,
+            ", updated_at=clock_timestamp() where user_id=$1 and id=$2 returning " +
+            projection +
+            detailProjection +
+            historyProjection,
           [...ids, ...keys.map((k) => data[k])],
         )
       )[0];
     });
-    if (r) res.json(r);
+    if (r === "conflict")
+      fail(
+        res,
+        409,
+        "CONFLICT",
+        "This application changed. Reload before editing again.",
+      );
+    else if (r) res.json(r);
     else fail(res, 404, "NOT_FOUND", "Application unavailable.");
   });
   app.delete("/api/applications/:id", async (req, res) => {
@@ -335,7 +399,7 @@ export function createApp(
       null,
       null,
     ];
-    const hours = [24, -24, 48, 72, 144, 0, 0],
+    const hours = [24, -24, 24, 72, 144, 0, 0],
       now = clock();
     const inserted = await db.transaction().execute(async (tx) => {
       let n = 0;
@@ -354,7 +418,22 @@ export function createApp(
             : null,
           notes: i === 2 ? "Review SQL joins before the test." : null,
         };
-        if (await insert(tx, res.locals.user, data, "demo-" + status)) n++;
+        const sample = await insert(
+          tx,
+          res.locals.user,
+          data,
+          "demo-" + status,
+        );
+        if (sample) {
+          n++;
+          if (i === 2)
+            await setExtraFields(
+              tx,
+              res.locals.user,
+              sample.id,
+              assessmentExtras,
+            );
+        }
       }
       return n;
     });
@@ -369,17 +448,15 @@ export function createApp(
   );
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof z.ZodError) {
-      res
-        .status(422)
-        .json({
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Check the highlighted fields.",
-            fields: Object.fromEntries(
-              err.issues.map((i) => [i.path.join(".") || "form", i.message]),
-            ),
-          },
-        });
+      res.status(422).json({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Check the highlighted fields.",
+          fields: Object.fromEntries(
+            err.issues.map((i) => [i.path.join(".") || "form", i.message]),
+          ),
+        },
+      });
       return;
     }
     if (

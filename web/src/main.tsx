@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { auth, Brand, Issue, Install } from "./lib";
 import { DashboardPage, ListPage, Details, EditorPage } from "./pages";
 import "./style.css";
+import "./features.css";
+import { Board, Calendar, Analytics, Theme } from "./Views";
 function AuthPage({ signup }: { signup: boolean }) {
   const [show, toggle] = useState(false),
     [busy, setBusy] = useState(false),
@@ -156,14 +158,29 @@ function App() {
           <a className={dash ? "selected" : ""} href="/dashboard">
             <span aria-hidden="true">▦</span> Dashboard
           </a>
-          <a className={!dash ? "selected" : ""} href="/applications">
+          <a
+            className={path.startsWith("/applications") ? "selected" : ""}
+            href="/applications"
+          >
             <span aria-hidden="true">▤</span> Applications
           </a>
+          {(
+            [
+              ["/board", "Board"],
+              ["/calendar", "Calendar"],
+              ["/analytics", "Analytics"],
+            ] as const
+          ).map(([url, label]) => (
+            <a key={url} href={url} className={path === url ? "selected" : ""}>
+              {label}
+            </a>
+          ))}
           <a href="/applications/new">
             <span aria-hidden="true">＋</span> Add application
           </a>
         </nav>
         <div className="account">
+          <Theme />
           <Install />
           <span className="email">{session.user.email}</span>
           <button
@@ -188,6 +205,12 @@ function App() {
         )}
         {dash ? (
           <DashboardPage />
+        ) : path === "/board" ? (
+          <Board />
+        ) : path === "/calendar" ? (
+          <Calendar />
+        ) : path === "/analytics" ? (
+          <Analytics />
         ) : list ? (
           <ListPage />
         ) : path === "/applications/new" ? (

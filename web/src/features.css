@@ -1,0 +1,245 @@
+html[data-scheme="dark"] {
+  color-scheme: dark;
+  background: #121d18;
+  color: #e4eee6;
+  --surface: #1d2c23;
+  --ink: #c7eba9;
+  --line: #46594a;
+  --muted: #bdcdbf;
+}
+html[data-scheme="dark"]
+  :is(
+    .panel,
+    .records,
+    .metrics section,
+    .empty,
+    .filters,
+    .password,
+    .table-head,
+    .task,
+    .avatar,
+    .empty-icon,
+    .sample,
+    .panel h3 small
+  ) {
+  background: #1d2c23;
+  color: #dcebdc;
+}
+html[data-scheme="dark"] :is(input, select, textarea, button, .button) {
+  background: #27382d;
+  color: #e4eee6;
+  border-color: #6c8270;
+}
+html[data-scheme="dark"]
+  :is(label, .table-head, .hint, .sample, .eyebrow, small) {
+  color: #bdcdbf;
+}
+html[data-scheme="dark"] :is(button.primary, .button.primary) {
+  background: #cae9aa;
+  color: #183526;
+  border-color: #cae9aa;
+}
+html[data-scheme="dark"] .metrics section:first-child {
+  background: #30482f;
+}
+html[data-scheme="dark"] .issue {
+  background: #512e21;
+  color: #ffe4ce;
+}
+html[data-scheme="dark"] :is(.danger, .invalid) {
+  color: #ffc4b7;
+}
+html[data-scheme="dark"] .sidebar .selected {
+  background: #395b42;
+  color: #e7fbcf;
+}
+html[data-scheme="dark"] .intro-copy p {
+  color: #d2dece;
+}
+html[data-scheme="dark"] .mark i {
+  background: #194b38;
+}
+html[data-scheme="dark"] :focus-visible {
+  outline-color: #95c9ff;
+}
+.tools {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.tools form {
+  display: grid;
+  gap: 12px;
+}
+.tools form button {
+  justify-self: start;
+}
+.tools summary,
+.detail summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 600;
+}
+.tools input,
+.tools textarea,
+.tools select {
+  font-weight: 400;
+}
+.item,
+.stagebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.item {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.check input {
+  width: 18px;
+  min-height: 18px;
+  accent-color: var(--ink);
+}
+.mobile-stage {
+  display: none;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.lane h2 {
+  font-size: 20px;
+}
+.lane article,
+.cal-day article {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.lane label {
+  margin: 10px 0;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.weekday,
+.blank,
+.cal-day {
+  background: var(--surface, #fff);
+  padding: 8px;
+}
+.weekday {
+  text-align: center;
+  font-size: 12px;
+}
+.cal-day {
+  min-height: 85px;
+}
+.cal-day time,
+.cal-day small {
+  display: block;
+  font-size: 12px;
+}
+.cal-day time[aria-current] {
+  font-weight: bold;
+  text-decoration: underline;
+}
+.distribution {
+  margin: 0;
+}
+.distribution > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+}
+.distribution dt {
+  width: 100px;
+}
+.distribution dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  margin: 0;
+}
+.distribution dd span {
+  background: #5b8b58;
+  height: 14px;
+  border-radius: 4px;
+}
+.theme {
+  color: #e5efdf;
+  padding: 8px 12px;
+}
+.theme select {
+  min-height: 36px;
+}
+.sidebar {
+  overflow-y: auto;
+}
+@media (max-width: 720px) {
+  .stagebar {
+    display: none;
+  }
+  .mobile-stage {
+    display: grid;
+  }
+  .sidebar {
+    overflow: visible;
+  }
+  .sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .account {
+    flex-wrap: wrap;
+  }
+  .account .theme {
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  .theme select {
+    width: 76px;
+    font-size: 12px;
+  }
+  .account .theme {
+    max-width: 76px;
+  }
+  .sidebar {
+    grid-template-columns: 1fr;
+  }
+  .account {
+    grid-row: 3;
+    justify-content: space-between;
+  }
+  .calendar {
+    display: block;
+  }
+  .weekday,
+  .blank,
+  .no-events {
+    display: none;
+  }
+  .cal-day {
+    min-height: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

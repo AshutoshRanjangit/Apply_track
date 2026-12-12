@@ -17,6 +17,12 @@ Open **http://localhost:5173**. Create an account. Choose **Add application** to
 
 For a standalone PostgreSQL database, set `POSTGRES_PASSWORD` in your shell, run `docker compose up -d postgres`, and set `DATABASE_URL` in `.env` to `postgresql://applytrack:<encoded-password>@localhost:5432/applytrack`. Run the migration and dev commands above. Alternatively supply a dedicated managed PostgreSQL connection. A separate `MIGRATION_DATABASE_URL` takes precedence for migrations.
 
+## Workspace features
+
+Open a company to edit compensation, interest and source, schedule a suggested action, maintain a preparation checklist, save recruiter contacts and document links, or copy a follow-up message. Stage history starts with the first change after the upgrade. The board supports stage moves by keyboard, touch or drag and drop. The calendar groups pending actions by the device’s local date, and Analytics counts applications by current stage. Use **Export CSV** on the filtered application list for all matching records. Choose **Appearance** to follow system settings or keep a light or dark theme.
+
+For an existing deployment, apply migrations 002 and 003 with the normal migration command before starting the new service. Existing accounts and applications are preserved.
+
 ## Screens
 
 ![Dashboard displaying stage totals, upcoming work and recent applications](docs/screenshots/dashboard.png)

@@ -22,6 +22,8 @@ import {
   zone,
   ApiError,
 } from "./lib";
+import type { Detail } from "../../shared/details";
+import { DetailTools, Progress } from "./DetailTools";
 function Loading() {
   return <p role="status">Loading workspace…</p>;
 }
@@ -200,7 +202,16 @@ export function ListPage() {
           <p className="eyebrow">Workspace</p>
           <h1>Applications</h1>
         </div>
-        <Add />
+        <div className="actions">
+          <a
+            className="button"
+            download
+            href={"/api/applications/export.csv" + query}
+          >
+            Export CSV
+          </a>
+          <Add />
+        </div>
       </header>
       <section className="filters">
         <label>
@@ -285,7 +296,7 @@ function back() {
   if (
     document.referrer &&
     new URL(document.referrer).origin === location.origin &&
-    ["/dashboard", "/applications"].includes(
+    ["/dashboard", "/applications", "/board", "/calendar"].includes(
       new URL(document.referrer).pathname,
     )
   )
@@ -295,9 +306,10 @@ function back() {
 export function Details({ id }: { id: string }) {
   const {
     data: r,
+    setData,
     error,
     reload,
-  } = useRead<Application>("/applications/" + id);
+  } = useRead<Detail>("/applications/" + id);
   const [busy, set] = useState(false),
     [failure, err] = useState("");
   async function change(method: string, body?: unknown) {
@@ -340,6 +352,15 @@ export function Details({ id }: { id: string }) {
                   .join(" · ")}
               </p>
               <Badge stage={r.status} />
+              <p>
+                {[
+                  r.compensationText,
+                  r.interestRating ? r.interestRating + " / 5 interest" : null,
+                  r.source,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
             </div>
             <a className="button" href={"/applications/" + id + "/edit"}>
               Edit application
@@ -364,26 +385,9 @@ export function Details({ id }: { id: string }) {
               </>
             )}
           </section>
+          <Progress r={r} />
           <section className="panel detail">
             <h2>Application details</h2>
-            <label>
-              Stage
-              <select
-                value={r.status}
-                disabled={busy}
-                onChange={(e) =>
-                  location.assign(
-                    "/applications/" + id + "/edit?stage=" + e.target.value,
-                  )
-                }
-              >
-                {stages.map((s) => (
-                  <option key={s} value={s}>
-                    {title(s)}
-                  </option>
-                ))}
-              </select>
-            </label>
             <h3>Notes</h3>
             <p className="notes">{r.notes || "No notes yet."}</p>
             <p>
@@ -396,6 +400,7 @@ export function Details({ id }: { id: string }) {
               </a>
             )}
           </section>
+          <DetailTools r={r} onSaved={setData} />
           <button
             className="danger"
             disabled={busy}

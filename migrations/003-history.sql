@@ -1,0 +1,2 @@
+CREATE TABLE application_history(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, application_id uuid NOT NULL REFERENCES applications(id) ON DELETE CASCADE, previous text NOT NULL, current text NOT NULL, at timestamptz NOT NULL DEFAULT clock_timestamp());
+CREATE INDEX history_by_application ON application_history(application_id,id DESC);

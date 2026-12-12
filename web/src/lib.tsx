@@ -29,11 +29,13 @@ export async function api<T>(
   path: string,
   method = "GET",
   data?: unknown,
+  revision?: string,
 ): Promise<T> {
   const res = await fetch("/api" + path, {
     method,
     headers: {
       "X-Time-Zone": zone,
+      ...(revision ? { "If-Match": revision } : {}),
       ...(data ? { "Content-Type": "application/json" } : {}),
     },
     body: data ? JSON.stringify(data) : undefined,
@@ -83,7 +85,7 @@ export function useRead<T>(path: string, live = false) {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [live]);
-  return { data, error, reload: () => reload((v) => v + 1) };
+  return { data, setData: set, error, reload: () => reload((v) => v + 1) };
 }
 export function Badge({ stage }: { stage: string }) {
   return (
