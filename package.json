@@ -1,0 +1,43 @@
+{
+  "dependencies": {
+    "@electric-sql/pglite": "0.3.16",
+    "@playwright/test": "1.66.0",
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "better-auth": "1.4.22",
+    "eslint": "9.39.5",
+    "express": "5.3.0",
+    "kysely": "0.28.20",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "zod": "4.6.7"
+  },
+  "name": "applytrack",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.14.1 <25"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "db:migrate": "node --env-file-if-exists=.env server/migrate.ts",
+    "build": "tsc -p tsconfig.server.json && vite build",
+    "start": "node --env-file-if-exists=.env dist/server/start.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . && tsc --noUnusedLocals --noUnusedParameters",
+    "test": "node --test tests/api.test.ts",
+    "test:e2e": "playwright test",
+    "preview": "node --env-file-if-exists=.env scripts/preview.mjs"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2"
+  }
+}
